@@ -10,4 +10,6 @@ public interface AnalyticsService {
     BigDecimal calculateNetFlow(LocalDate fromInclusive, LocalDate toInclusive);
 
     Map<String, BigDecimal> groupByCategory(LocalDate fromInclusive, LocalDate toInclusive, OperationType type);
+
+    BigDecimal calculateTotalAmountByType(LocalDate fromInclusive, LocalDate toInclusive, OperationType type);
 }

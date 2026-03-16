@@ -4,6 +4,7 @@ import org.example.finance.application.BalanceService;
 import org.example.finance.application.DataExchangeService;
 import org.example.finance.application.DataFormat;
 import org.example.finance.application.FinanceDataSnapshot;
+import org.example.finance.application.importer.SnapshotImporter;
 import org.example.finance.application.io.SnapshotCodec;
 import org.example.finance.domain.repository.BankAccountRepository;
 import org.example.finance.domain.repository.CategoryRepository;
@@ -19,25 +20,28 @@ public final class DefaultDataExchangeService implements DataExchangeService {
     private final CategoryRepository categoryRepository;
     private final OperationRepository operationRepository;
     private final BalanceService balanceService;
-    private final Map<DataFormat, SnapshotCodec> codecs;
+    private final Map<DataFormat, SnapshotCodec> exportCodecs;
+    private final Map<DataFormat, SnapshotImporter> importers;
 
     public DefaultDataExchangeService(
             BankAccountRepository bankAccountRepository,
             CategoryRepository categoryRepository,
             OperationRepository operationRepository,
             BalanceService balanceService,
-            Map<DataFormat, SnapshotCodec> codecs
+            Map<DataFormat, SnapshotCodec> exportCodecs,
+            Map<DataFormat, SnapshotImporter> importers
     ) {
         this.bankAccountRepository = bankAccountRepository;
         this.categoryRepository = categoryRepository;
         this.operationRepository = operationRepository;
         this.balanceService = balanceService;
-        this.codecs = codecs;
+        this.exportCodecs = exportCodecs;
+        this.importers = importers;
     }
 
     @Override
     public void exportData(DataFormat format, Path path) throws IOException {
-        SnapshotCodec codec = requireCodec(format);
+        SnapshotCodec codec = requireExportCodec(format);
         if (path.getParent() != null) {
             Files.createDirectories(path.getParent());
         }
@@ -51,25 +55,23 @@ public final class DefaultDataExchangeService implements DataExchangeService {
 
     @Override
     public void importData(DataFormat format, Path path) throws IOException {
-        SnapshotCodec codec = requireCodec(format);
-        FinanceDataSnapshot snapshot = codec.read(path);
-
-        bankAccountRepository.clear();
-        categoryRepository.clear();
-        operationRepository.clear();
-
-        bankAccountRepository.saveAll(snapshot.getAccounts());
-        categoryRepository.saveAll(snapshot.getCategories());
-        operationRepository.saveAll(snapshot.getOperations());
-
-        balanceService.recalculateAll();
+        SnapshotImporter importer = requireImporter(format);
+        importer.importFrom(path);
     }
 
-    private SnapshotCodec requireCodec(DataFormat format) {
-        SnapshotCodec codec = codecs.get(format);
+    private SnapshotCodec requireExportCodec(DataFormat format) {
+        SnapshotCodec codec = exportCodecs.get(format);
         if (codec == null) {
             throw new IllegalArgumentException("No codec configured for format: " + format);
         }
         return codec;
+    }
+
+    private SnapshotImporter requireImporter(DataFormat format) {
+        SnapshotImporter importer = importers.get(format);
+        if (importer == null) {
+            throw new IllegalArgumentException("No importer configured for format: " + format);
+        }
+        return importer;
     }
 }

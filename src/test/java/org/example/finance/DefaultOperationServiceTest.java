@@ -4,6 +4,7 @@ import org.example.finance.application.BalanceService;
 import org.example.finance.application.OperationService;
 import org.example.finance.application.impl.DefaultBalanceService;
 import org.example.finance.application.impl.DefaultOperationService;
+import org.example.finance.domain.factory.impl.DefaultOperationFactory;
 import org.example.finance.domain.model.BankAccount;
 import org.example.finance.domain.model.Category;
 import org.example.finance.domain.model.Operation;
@@ -22,6 +23,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class DefaultOperationServiceTest {
     private BankAccountRepository bankAccountRepository;
@@ -46,6 +48,7 @@ class DefaultOperationServiceTest {
                 bankAccountRepository,
                 categoryRepository,
                 balanceService,
+                new DefaultOperationFactory(),
                 true
         );
 
@@ -125,6 +128,30 @@ class DefaultOperationServiceTest {
         balanceService.recalculateAccount(accountWithOpening.getId());
 
         assertAmount("2400", bankAccountRepository.findById(accountWithOpening.getId()).orElseThrow().getBalance());
+    }
+
+    @Test
+    void shouldNotChangeBalanceWhenOperationUpdateValidationFails() {
+        Operation salary = operationService.create(
+                OperationType.INCOME,
+                accountId,
+                new BigDecimal("1000"),
+                LocalDate.now(),
+                "salary",
+                incomeCategoryId
+        );
+
+        assertThrows(IllegalArgumentException.class, () -> operationService.update(
+                salary.getId(),
+                OperationType.INCOME,
+                accountId,
+                BigDecimal.ZERO,
+                LocalDate.now(),
+                "invalid salary",
+                incomeCategoryId
+        ));
+
+        assertAmount("1000", bankAccountRepository.findById(accountId).orElseThrow().getBalance());
     }
 
     private static void assertAmount(String expected, BigDecimal actual) {

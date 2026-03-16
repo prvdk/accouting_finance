@@ -2,6 +2,10 @@ package org.example.finance;
 
 import org.example.finance.application.DataExchangeService;
 import org.example.finance.application.DataFormat;
+import org.example.finance.application.importer.CsvSnapshotImporter;
+import org.example.finance.application.importer.JsonSnapshotImporter;
+import org.example.finance.application.importer.SnapshotImporter;
+import org.example.finance.application.importer.YamlSnapshotImporter;
 import org.example.finance.application.impl.DefaultBalanceService;
 import org.example.finance.application.impl.DefaultDataExchangeService;
 import org.example.finance.application.io.CsvSnapshotCodec;
@@ -36,25 +40,51 @@ class DefaultDataExchangeServiceTest {
     private CategoryRepository categoryRepository;
     private OperationRepository operationRepository;
     private DataExchangeService dataExchangeService;
+    private DefaultBalanceService balanceService;
 
     @BeforeEach
     void setUp() {
         bankAccountRepository = new InMemoryBankAccountRepository();
         categoryRepository = new InMemoryCategoryRepository();
         operationRepository = new InMemoryOperationRepository();
+        balanceService = new DefaultBalanceService(bankAccountRepository, operationRepository);
 
         Map<DataFormat, SnapshotCodec> codecs = Map.of(
                 DataFormat.JSON, new JsonSnapshotCodec(),
                 DataFormat.YAML, new YamlSnapshotCodec(),
                 DataFormat.CSV, new CsvSnapshotCodec()
         );
+        Map<DataFormat, SnapshotImporter> importers = Map.of(
+                DataFormat.JSON, new JsonSnapshotImporter(
+                        bankAccountRepository,
+                        categoryRepository,
+                        operationRepository,
+                        balanceService,
+                        codecs.get(DataFormat.JSON)
+                ),
+                DataFormat.YAML, new YamlSnapshotImporter(
+                        bankAccountRepository,
+                        categoryRepository,
+                        operationRepository,
+                        balanceService,
+                        codecs.get(DataFormat.YAML)
+                ),
+                DataFormat.CSV, new CsvSnapshotImporter(
+                        bankAccountRepository,
+                        categoryRepository,
+                        operationRepository,
+                        balanceService,
+                        codecs.get(DataFormat.CSV)
+                )
+        );
 
         dataExchangeService = new DefaultDataExchangeService(
                 bankAccountRepository,
                 categoryRepository,
                 operationRepository,
-                new DefaultBalanceService(bankAccountRepository, operationRepository),
-                codecs
+                balanceService,
+                codecs,
+                importers
         );
 
         BankAccount account = new BankAccount(UUID.randomUUID(), "Main", new BigDecimal("2000"));

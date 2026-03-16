@@ -2,6 +2,7 @@ package org.example.finance.application.impl;
 
 import org.example.finance.application.CategoryService;
 import org.example.finance.application.DomainException;
+import org.example.finance.domain.factory.CategoryFactory;
 import org.example.finance.domain.model.Category;
 import org.example.finance.domain.model.OperationType;
 import org.example.finance.domain.repository.CategoryRepository;
@@ -13,18 +14,21 @@ import java.util.UUID;
 public final class DefaultCategoryService implements CategoryService {
     private final CategoryRepository categoryRepository;
     private final OperationRepository operationRepository;
+    private final CategoryFactory categoryFactory;
 
     public DefaultCategoryService(
             CategoryRepository categoryRepository,
-            OperationRepository operationRepository
+            OperationRepository operationRepository,
+            CategoryFactory categoryFactory
     ) {
         this.categoryRepository = categoryRepository;
         this.operationRepository = operationRepository;
+        this.categoryFactory = categoryFactory;
     }
 
     @Override
     public Category create(OperationType type, String name) {
-        Category category = new Category(UUID.randomUUID(), type, name);
+        Category category = categoryFactory.create(type, name);
         return categoryRepository.save(category);
     }
 

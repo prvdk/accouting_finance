@@ -2,6 +2,7 @@ package org.example.finance.application.impl;
 
 import org.example.finance.application.BankAccountService;
 import org.example.finance.application.DomainException;
+import org.example.finance.domain.factory.BankAccountFactory;
 import org.example.finance.domain.model.BankAccount;
 import org.example.finance.domain.repository.BankAccountRepository;
 import org.example.finance.domain.repository.OperationRepository;
@@ -13,19 +14,21 @@ import java.util.UUID;
 public final class DefaultBankAccountService implements BankAccountService {
     private final BankAccountRepository bankAccountRepository;
     private final OperationRepository operationRepository;
+    private final BankAccountFactory bankAccountFactory;
 
     public DefaultBankAccountService(
             BankAccountRepository bankAccountRepository,
-            OperationRepository operationRepository
+            OperationRepository operationRepository,
+            BankAccountFactory bankAccountFactory
     ) {
         this.bankAccountRepository = bankAccountRepository;
         this.operationRepository = operationRepository;
+        this.bankAccountFactory = bankAccountFactory;
     }
 
     @Override
     public BankAccount create(String name, BigDecimal initialBalance) {
-        BigDecimal balance = initialBalance == null ? BigDecimal.ZERO : initialBalance;
-        BankAccount account = new BankAccount(UUID.randomUUID(), name, balance);
+        BankAccount account = bankAccountFactory.create(name, initialBalance);
         return bankAccountRepository.save(account);
     }
 

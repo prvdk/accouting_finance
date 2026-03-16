@@ -3,6 +3,7 @@ package org.example.finance.application.impl;
 import org.example.finance.application.BalanceService;
 import org.example.finance.application.DomainException;
 import org.example.finance.application.OperationService;
+import org.example.finance.domain.factory.OperationFactory;
 import org.example.finance.domain.model.Category;
 import org.example.finance.domain.model.Operation;
 import org.example.finance.domain.model.OperationType;
@@ -20,6 +21,7 @@ public final class DefaultOperationService implements OperationService {
     private final BankAccountRepository bankAccountRepository;
     private final CategoryRepository categoryRepository;
     private final BalanceService balanceService;
+    private final OperationFactory operationFactory;
     private final boolean autoBalanceRecalculation;
 
     public DefaultOperationService(
@@ -27,12 +29,14 @@ public final class DefaultOperationService implements OperationService {
             BankAccountRepository bankAccountRepository,
             CategoryRepository categoryRepository,
             BalanceService balanceService,
+            OperationFactory operationFactory,
             boolean autoBalanceRecalculation
     ) {
         this.operationRepository = operationRepository;
         this.bankAccountRepository = bankAccountRepository;
         this.categoryRepository = categoryRepository;
         this.balanceService = balanceService;
+        this.operationFactory = operationFactory;
         this.autoBalanceRecalculation = autoBalanceRecalculation;
     }
 
@@ -47,15 +51,7 @@ public final class DefaultOperationService implements OperationService {
     ) {
         validateReferences(type, bankAccountId, categoryId);
 
-        Operation created = new Operation(
-                UUID.randomUUID(),
-                type,
-                bankAccountId,
-                amount,
-                date,
-                description,
-                categoryId
-        );
+        Operation created = operationFactory.create(type, bankAccountId, amount, date, description, categoryId);
         operationRepository.save(created);
 
         if (autoBalanceRecalculation) {
@@ -77,10 +73,6 @@ public final class DefaultOperationService implements OperationService {
         Operation existing = getById(operationId);
         validateReferences(type, bankAccountId, categoryId);
 
-        if (autoBalanceRecalculation) {
-            balanceService.rollback(existing);
-        }
-
         Operation updated = new Operation(
                 existing.getId(),
                 type,
@@ -94,7 +86,10 @@ public final class DefaultOperationService implements OperationService {
         operationRepository.save(updated);
 
         if (autoBalanceRecalculation) {
-            balanceService.apply(updated);
+            balanceService.recalculateAccount(existing.getBankAccountId());
+            if (!existing.getBankAccountId().equals(updated.getBankAccountId())) {
+                balanceService.recalculateAccount(updated.getBankAccountId());
+            }
         }
         return updated;
     }

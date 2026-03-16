@@ -58,6 +58,15 @@ public final class DefaultAnalyticsService implements AnalyticsService {
                 ));
     }
 
+    @Override
+    public BigDecimal calculateTotalAmountByType(LocalDate fromInclusive, LocalDate toInclusive, OperationType type) {
+        validatePeriod(fromInclusive, toInclusive);
+        return operationRepository.findByDateRange(fromInclusive, toInclusive).stream()
+                .filter(op -> op.getType() == type)
+                .map(Operation::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
     private void validatePeriod(LocalDate fromInclusive, LocalDate toInclusive) {
         if (fromInclusive == null || toInclusive == null) {
             throw new DomainException("Period boundaries are required");

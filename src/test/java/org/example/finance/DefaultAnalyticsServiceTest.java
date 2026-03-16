@@ -85,5 +85,13 @@ class DefaultAnalyticsServiceTest {
         assertEquals(2, grouped.size());
         assertEquals(0, grouped.get("Cafe").compareTo(new BigDecimal("1500")));
         assertEquals(0, grouped.get("Health").compareTo(new BigDecimal("700")));
+
+        BigDecimal totalIncome = analyticsService.calculateTotalAmountByType(
+                LocalDate.of(2026, 2, 1),
+                LocalDate.of(2026, 2, 28),
+                OperationType.INCOME
+        );
+
+        assertEquals(0, totalIncome.compareTo(new BigDecimal("5000")));
     }
 }
